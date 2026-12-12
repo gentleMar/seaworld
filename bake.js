@@ -1,0 +1,25 @@
+// Static sunlight depth pass, shared by terrain, caustics and water scattering.
+function bakeSun(){
+  const size=2048,depthMap=gl.createTexture(),target=gl.createFramebuffer()
+  gl.activeTexture(gl.TEXTURE1)
+  gl.bindTexture(gl.TEXTURE_2D,depthMap)
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,size,size,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null)
+  for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,key,gl.NEAREST)
+  for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE)
+  gl.bindTexture(gl.TEXTURE_2D,null)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,target)
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depthMap,0)
+  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
+  gl.viewport(0,0,size,size);gl.clear(gl.DEPTH_BUFFER_BIT)
+  for(const [,draw] of chunks)draw(O,0,5)
+  features(O,0,5);colonies(O,0,5);flora.draw(true)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+  gl.deleteFramebuffer(target)
+  gl.viewport(0,0,cv.width,cv.height)
+  gl.bindTexture(gl.TEXTURE_2D,depthMap)
+  gl.uniform1i(gl.getUniformLocation(prog,'shade'),1)
+  gl.activeTexture(gl.TEXTURE0)
+}
+bakeSun()
+
+gl.uniform3fv(gl.getUniformLocation(prog,'gateCenter'),gate)
